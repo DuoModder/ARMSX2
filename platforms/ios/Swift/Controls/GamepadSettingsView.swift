@@ -269,7 +269,7 @@ struct GamepadSettingsView: View {
             } header: {
                 Text(settings.localized("Guitar Hero"))
             } footer: {
-                Text(settings.localized("Makes PS2 port 1 a Guitar Hero guitar. Takes effect the next time a game boots. A = Green, B = Red, Y = Yellow, X = Blue, LB = Orange, D-pad Up/Down = Strum, LT = Whammy, Back/View or RB = Star Power, Start = Start."))
+                Text(settings.localized("Makes PS2 port 1 a Guitar Hero guitar. Takes effect the next time a game boots. A = Green, B = Red, Y = Yellow, X = Blue, LB = Orange, D-pad Up/Down = Strum, LT = Whammy, Back/View or RB = Star Power, Start = Start. Save/load and speed shortcuts are off in this mode; Back + Start still opens the quick menu."))
             }
 
             Section {

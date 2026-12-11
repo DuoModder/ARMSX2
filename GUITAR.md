@@ -9,6 +9,7 @@ You need your own PS2 BIOS and your own game copies. This project does not inclu
 - A new switch: **Settings > Game Controller > Guitar Hero > "Guitar Controller (Guitar Hero)"**.
 - When it is on, the emulator plugs a PS2 Guitar Hero guitar into port 1 instead of a normal controller (the next time a game starts).
 - If the iPhone reports a controller with "Guitar" in its name, it switches on by itself.
+- While the switch is on, the controller shortcuts for save/load state and speed are turned off (so holding the whammy while pausing can't load a save by accident). **Back/View + Start** still opens the ARMSX2 quick menu.
 
 Button layout (CRKD in PC mode):
 

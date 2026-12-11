@@ -128,8 +128,12 @@ extension MenuControllerInputRouter {
 
         let settings = SettingsStore.shared
         var active = Set<ControllerMacroAction>()
+        // Guitar Hero mode keeps only the quick menu chord: a guitarist holding the whammy (L2)
+        // or strumming (D-pad) while pressing Start must not load a state or fast-forward.
+        let guitarMode = settings.controller.guitarControllerMode
         for action in ControllerMacroAction.allCases
-        where settings.controller.controllerMacroBinding(for: action).isPressed(on: gamepad) {
+        where (!guitarMode || action == .quickMenu)
+            && settings.controller.controllerMacroBinding(for: action).isPressed(on: gamepad) {
             active.insert(action)
         }
 
