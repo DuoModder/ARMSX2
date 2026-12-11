@@ -267,6 +267,7 @@ extension SettingsStore {
         controller.invertRightStickY = false
         appLanguage = .system
         controller.controllerMultitapMode = 0
+        controller.guitarControllerMode = false
         controller.resetControllerMacros()
         autoOpenStikDebug = false
         jitScriptProtocol = JITScriptProtocol.defaultValue

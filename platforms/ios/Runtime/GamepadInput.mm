@@ -530,6 +530,38 @@ static void ARMSX2EnsureIOSPadType(u32 unified_slot)
         Host::SetBaseStringSettingValue(section.c_str(), "Type", "DualShock2");
 }
 
+// Guitar Hero guitar on PS2 port 1. "GuitarMode" is the Game Controller settings toggle; a
+// first controller that SDL reports as a guitar (by type or name) switches automatically.
+// The core reads Pad1/Type when a game boots, so a change takes effect on the next boot.
+static bool ARMSX2FirstSDLGamepadLooksLikeGuitar()
+{
+    int count = 0;
+    SDL_JoystickID* ids = SDL_GetGamepads(&count);
+    bool guitar = false;
+    if (ids && count > 0) {
+        const char* name = SDL_GetGamepadNameForID(ids[0]);
+        guitar = SDL_GetJoystickTypeForID(ids[0]) == SDL_JOYSTICK_TYPE_GUITAR
+            || (name && SDL_strcasestr(name, "guitar"));
+    }
+    SDL_free(ids);
+    return guitar;
+}
+
+static void ARMSX2ApplyIOSGuitarPadType()
+{
+    const bool want_guitar = Host::GetBaseBoolSettingValue("ARMSX2iOS/Gamepad", "GuitarMode", false)
+        || ARMSX2FirstSDLGamepadLooksLikeGuitar();
+    const std::string section = Pad::GetConfigSection(0);
+    const std::string type = Host::GetBaseStringSettingValue(section.c_str(), "Type", "");
+    if (want_guitar && type != "Guitar") {
+        Host::SetBaseStringSettingValue(section.c_str(), "Type", "Guitar");
+        Console.WriteLn("[ARMSX2 iOS Gamepad] Port 1 set to Guitar (Guitar Hero)");
+    } else if (!want_guitar && type == "Guitar") {
+        Host::SetBaseStringSettingValue(section.c_str(), "Type", "DualShock2");
+        Console.WriteLn("[ARMSX2 iOS Gamepad] Port 1 set back to DualShock2");
+    }
+}
+
 static u32 ARMSX2DetectedSDLGamepadCount()
 {
     SDL_PumpEvents();
@@ -569,6 +601,7 @@ void ARMSX2ApplyIOSMultitapConfig(const char* reason)
 
         ARMSX2EnsureIOSPadType(unified_slot);
     }
+    ARMSX2ApplyIOSGuitarPadType();
 
     Host::CommitBaseSettingChanges();
     Console.WriteLn("[ARMSX2 iOS Gamepad] Multitap mode=%s detected=%u port1=%d port2=%d reason=%s",

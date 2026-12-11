@@ -86,6 +86,7 @@ struct GamepadSettingsView: View {
                 "settings.game-controller.test-rumble",
                 "settings.game-controller.reset",
                 "settings.game-controller.local-multiplayer",
+                "settings.game-controller.guitar-mode",
             ]
         order += ps2Buttons.map {
             "settings.game-controller.mapping.\($0.id)"
@@ -257,6 +258,18 @@ struct GamepadSettingsView: View {
                 }
             } footer: {
                 Text(settings.localized("Configure multitap for 3-4 local controllers."))
+            }
+
+            Section {
+                gamepadToggle(
+                    "Guitar Controller (Guitar Hero)",
+                    id: "settings.game-controller.guitar-mode",
+                    isOn: Bindable(settings.controller).guitarControllerMode
+                )
+            } header: {
+                Text(settings.localized("Guitar Hero"))
+            } footer: {
+                Text(settings.localized("Makes PS2 port 1 a Guitar Hero guitar. Takes effect the next time a game boots. A = Green, B = Red, Y = Yellow, X = Blue, LB = Orange, D-pad Up/Down = Strum, LT = Whammy, Back/View or RB = Star Power, Start = Start."))
             }
 
             Section {

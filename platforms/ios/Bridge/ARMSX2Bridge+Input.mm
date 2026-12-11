@@ -12,6 +12,7 @@
 
 #include "SIO/Pad/Pad.h"
 #include "SIO/Pad/PadDualshock2.h"
+#include "SIO/Pad/PadGuitar.h"
 #include "VMManager.h"
 
 #include "IOSRuntime.h"
@@ -19,8 +20,24 @@
 @implementation ARMSX2Bridge (Input)
 
 + (void)setPadButton:(ARMSX2PadButton)button pressed:(BOOL)pressed {
-    auto* pad = static_cast<PadDualshock2*>(Pad::GetPad(0, 0));
+    PadBase* pad = Pad::GetPad(0, 0);
     if (!pad) return;
+
+    // Guitar Hero mode: the on-screen pad follows the core's DualShock 2 layout for a guitar
+    // (Cross=Blue, Circle=Red, Triangle=Yellow, Square=Orange, R2=Green, L2=Tilt, Up/Down=Strum).
+    if (pad->GetType() == Pad::ControllerType::Guitar) {
+        static constexpr int guitarMap[] = {
+            PadGuitar::Inputs::STRUM_UP, PadGuitar::Inputs::STRUM_DOWN, -1, -1, // Up Down Left Right
+            PadGuitar::Inputs::BLUE, PadGuitar::Inputs::RED,                    // Cross Circle
+            PadGuitar::Inputs::ORANGE, PadGuitar::Inputs::YELLOW,               // Square Triangle
+            -1, -1,                                                             // L1 R1
+            PadGuitar::Inputs::TILT, PadGuitar::Inputs::GREEN,                  // L2 R2
+            PadGuitar::Inputs::START, PadGuitar::Inputs::SELECT,                // Start Select
+        };
+        if ((int)button >= 0 && (int)button < (int)(sizeof(guitarMap)/sizeof(guitarMap[0])) && guitarMap[(int)button] >= 0)
+            pad->Set(static_cast<u32>(guitarMap[(int)button]), pressed ? 1.0f : 0.0f);
+        return;
+    }
 
     static const u32 buttonMap[] = {
         PadDualshock2::Inputs::PAD_UP,       // Up
@@ -52,8 +69,8 @@
 }
 
 + (void)setLeftStickX:(float)x Y:(float)y {
-    auto* pad = static_cast<PadDualshock2*>(Pad::GetPad(0, 0));
-    if (!pad) return;
+    PadBase* pad = Pad::GetPad(0, 0);
+    if (!pad || pad->GetType() == Pad::ControllerType::Guitar) return;
     // Convert axis (-1..+1) to individual direction values (0..1)
     const float right = x > 0 ? x : 0.0f;
     const float left = x < 0 ? -x : 0.0f;
@@ -70,8 +87,8 @@
 }
 
 + (void)setRightStickX:(float)x Y:(float)y {
-    auto* pad = static_cast<PadDualshock2*>(Pad::GetPad(0, 0));
-    if (!pad) return;
+    PadBase* pad = Pad::GetPad(0, 0);
+    if (!pad || pad->GetType() == Pad::ControllerType::Guitar) return;
     const float right = x > 0 ? x : 0.0f;
     const float left = x < 0 ? -x : 0.0f;
     const float down = y > 0 ? y : 0.0f;

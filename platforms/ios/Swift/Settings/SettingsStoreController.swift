@@ -158,6 +158,8 @@ extension SettingsStore {
             return overrides
         }
         var controllerMultitapMode: Int = 0 { didSet { commit(Self._controllerMultitapModeConfig, controllerMultitapMode) } }
+        /// Guitar Hero mode: PS2 port 1 becomes a Guitar on the next game boot.
+        var guitarControllerMode: Bool = false { didSet { commit(Self._guitarControllerModeConfig, guitarControllerMode) } }
         var controllerMacroQuickMenu = ControllerMacroAction.quickMenu.defaultBinding {
             didSet { commit(Self._controllerMacroQuickMenuConfig, controllerMacroQuickMenu) }
         }
@@ -210,6 +212,7 @@ extension SettingsStore {
             invertRightStickX = Self._invertRightStickXConfig.load()
             invertRightStickY = Self._invertRightStickYConfig.load()
             controllerMultitapMode = Self._controllerMultitapModeConfig.load()
+            guitarControllerMode = Self._guitarControllerModeConfig.load()
             if !Self._controllerMacroQuickMenuSelectPauseMigration.load() {
                 if Self._controllerMacroQuickMenuConfig.load() == ControllerMacroBinding(first: .l3, second: .r3) {
                     Self._controllerMacroQuickMenuConfig.write(ControllerMacroAction.quickMenu.defaultBinding)

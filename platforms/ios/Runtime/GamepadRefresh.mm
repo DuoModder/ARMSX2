@@ -11,6 +11,7 @@
 #include "pcsx2/Host.h"
 #include "pcsx2/SIO/Pad/Pad.h"
 #include "pcsx2/SIO/Pad/PadDualshock2.h"
+#include "pcsx2/SIO/Pad/PadGuitar.h"
 
 #include "IOSRuntime.h"
 #import "GamepadInternal.h"
@@ -198,6 +199,47 @@ static void ARMSX2ApplyControllerStickResponse(
     y = std::clamp(y * scale, -1.0f, 1.0f);
 }
 
+// Guitar Hero guitars (CRKD Gibson Les Paul and other Xbox-style guitars).
+// When port 1 is the core's Guitar pad type it takes PadGuitar indices, not DualShock 2 ones,
+// so the guitar gets its own fixed layout here. It reads the physical buttons (after the
+// controller-macro gate), not the DualShock 2 remap table:
+//   A = Green, B = Red, Y = Yellow, X = Blue, LB = Orange,
+//   D-pad Up/Down = Strum (native latched D-pad included, so quick strums are not lost),
+//   Start = Start, Back/View = Select (Star Power), RB = Tilt (Star Power), LT = Whammy.
+static void ARMSX2ApplyIOSGuitarInput(SDL_Gamepad* gamepad, PadBase* pad,
+    u32 raw_macro_input_mask, u32 gameplay_macro_input_mask)
+{
+    // The gameplay mask already holds the physical buttons (SDL + native D-pad), minus any
+    // macro chord that was consumed, plus a replayed Start tap.
+    const u32 active_mask = gameplay_macro_input_mask;
+    static constexpr struct
+    {
+        u32 macro_bit;
+        u32 guitar_input;
+    } guitar_buttons[] = {
+        {ARMSX2_MACRO_INPUT_UP, PadGuitar::Inputs::STRUM_UP},
+        {ARMSX2_MACRO_INPUT_DOWN, PadGuitar::Inputs::STRUM_DOWN},
+        {ARMSX2_MACRO_INPUT_CROSS, PadGuitar::Inputs::GREEN},     // A
+        {ARMSX2_MACRO_INPUT_CIRCLE, PadGuitar::Inputs::RED},      // B
+        {ARMSX2_MACRO_INPUT_TRIANGLE, PadGuitar::Inputs::YELLOW}, // Y
+        {ARMSX2_MACRO_INPUT_SQUARE, PadGuitar::Inputs::BLUE},     // X
+        {ARMSX2_MACRO_INPUT_L1, PadGuitar::Inputs::ORANGE},       // LB
+        {ARMSX2_MACRO_INPUT_R1, PadGuitar::Inputs::TILT},         // RB
+        {ARMSX2_MACRO_INPUT_START, PadGuitar::Inputs::START},
+        {ARMSX2_MACRO_INPUT_SELECT, PadGuitar::Inputs::SELECT},   // Back/View
+    };
+    for (const auto& b : guitar_buttons)
+        pad->Set(b.guitar_input, (active_mask & b.macro_bit) ? 1.0f : 0.0f);
+
+    float whammy = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f;
+    if ((raw_macro_input_mask & ARMSX2_MACRO_INPUT_L2) && !(gameplay_macro_input_mask & ARMSX2_MACRO_INPUT_L2))
+        whammy = 0.0f;
+    whammy = std::clamp(whammy, 0.0f, 1.0f);
+    // PadGuitar saturates the whammy at half travel (127 - value * 255), so halve it to use the
+    // whole lever. A small floor keeps a resting lever from wobbling the note.
+    pad->Set(PadGuitar::Inputs::WHAMMY, whammy > 0.05f ? whammy * 0.5f : 0.0f);
+}
+
 void ARMSX2ApplyIOSGamepadInput(unsigned int gamepad_index, SDL_Gamepad* gamepad, PadBase* pad, bool preserve_touch)
 {
     if (!gamepad || !pad)
@@ -231,6 +273,11 @@ void ARMSX2ApplyIOSGamepadInput(unsigned int gamepad_index, SDL_Gamepad* gamepad
         ARMSX2ResolveControllerMacroGameplayMask(gamepad_index, raw_macro_input_mask);
     const u32 replay_macro_input_mask =
         ARMSX2ControllerMacroCurrentReplayMask(gamepad_index);
+
+    if (pad->GetType() == Pad::ControllerType::Guitar) {
+        ARMSX2ApplyIOSGuitarInput(gamepad, pad, raw_macro_input_mask, gameplay_macro_input_mask);
+        return;
+    }
 
     static const u32 ps2Buttons[] = {
         PadDualshock2::Inputs::PAD_UP, PadDualshock2::Inputs::PAD_DOWN,

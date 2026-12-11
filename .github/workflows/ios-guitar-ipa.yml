@@ -1,0 +1,110 @@
+# Fork-only helper (DuoModder/ARMSX2, branch guitar-support).
+# Builds the unsigned iOS .ipa the same way upstream's build-all.yml "ios" job does,
+# then attaches it to a pre-release on this fork so it can be downloaded on an iPhone
+# and installed with SideStore. Nothing here runs on the upstream ARMSX2 repository.
+name: iOS IPA (guitar-support)
+
+on:
+  push:
+    branches:
+      - guitar-support
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-guitar-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS (arm64, unsigned device IPA)
+    if: ${{ github.repository != 'ARMSX2/ARMSX2' }}
+    runs-on: xcode-27
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Select Xcode
+        run: sudo xcode-select -switch /Applications/Xcode.app
+
+      - name: Install Rust iOS target
+        run: rustup target add aarch64-apple-ios
+
+      - name: Install Ninja
+        run: brew install ninja
+
+      - name: Compute the core cache key
+        id: core-key
+        run: echo "key=ios-core-device-$({ xcodebuild -version; echo "${ImageOS:-}-${ImageVersion:-}"; cmake --version | head -1; ninja --version; rustc --version; git rev-parse HEAD:pcsx2 HEAD:common HEAD:3rdparty HEAD:cmake HEAD:bin/resources/shaders HEAD:platforms/android/app/src/main/cpp/3rdparty HEAD:platforms/ios/CMakeLists.txt HEAD:platforms/ios/cmake HEAD:platforms/ios/3rdparty HEAD:platforms/ios/patches HEAD:platforms/ios/scripts/build-ios-core.sh; } | shasum | cut -c1-40)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the prebuilt core
+        id: core-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: platforms/ios/build/core-device
+          key: ${{ steps.core-key.outputs.key }}
+
+      - name: Age the checkout behind the prebuilt core
+        run: find . -path ./.git -prune -o -path ./platforms/ios/build -prune -o -exec touch -h -t 200001010000 {} +
+
+      - name: Build the prebuilt core
+        run: platforms/ios/scripts/build-ios-core.sh device
+
+      - name: Save the prebuilt core
+        if: steps.core-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: platforms/ios/build/core-device
+          key: ${{ steps.core-key.outputs.key }}
+
+      - name: Configure (CMake, Xcode generator, real device SDK, no signing)
+        working-directory: platforms/ios
+        run: >
+          cmake -G Xcode -B build/device
+          -DCMAKE_SYSTEM_NAME=iOS
+          -DCMAKE_OSX_ARCHITECTURES=arm64
+          -DARMSX2_REAL_DEVICE=ON
+
+      - name: Build (iphoneos SDK, unsigned)
+        working-directory: platforms/ios
+        run: >
+          cmake --build build/device --config Release
+          -- -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Package unsigned .ipa
+        working-directory: platforms/ios
+        run: |
+          APP_PATH=$(find build/device -name "ARMSX2iOS.app" -type d | head -1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: ARMSX2iOS.app not found in build output"
+            exit 1
+          fi
+          STAGING=$(mktemp -d)
+          mkdir -p "$STAGING/Payload"
+          cp -R "$APP_PATH" "$STAGING/Payload/"
+          (cd "$STAGING" && zip -r "$GITHUB_WORKSPACE/ARMSX2-iOS-guitar.ipa" Payload -x "*.DS_Store")
+          ls -lh "$GITHUB_WORKSPACE/ARMSX2-iOS-guitar.ipa"
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARMSX2-iOS-guitar
+          path: ${{ github.workspace }}/ARMSX2-iOS-guitar.ipa
+          if-no-files-found: error
+
+      # A fixed pre-release tag, replaced on every build, gives one stable download link.
+      - name: Publish to the guitar-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete guitar-latest --yes --cleanup-tag || true
+          gh release create guitar-latest "$GITHUB_WORKSPACE/ARMSX2-iOS-guitar.ipa" \
+            --target "${{ github.sha }}" --prerelease \
+            --title "ARMSX2 iOS with Guitar Hero guitar support (unofficial)" \
+            --notes "Unofficial build of ARMSX2 (https://github.com/ARMSX2/ARMSX2) from the guitar-support branch, commit ${{ github.sha }}. Unsigned: install with SideStore. See GUITAR.md."

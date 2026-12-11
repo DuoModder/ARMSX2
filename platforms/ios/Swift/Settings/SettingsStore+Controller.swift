@@ -142,6 +142,10 @@ extension SettingsStore.Controller {
         section: "ARMSX2iOS/Gamepad", key: "MultitapMode", default: 0,
         suppressible: false,
         codec: .int)
+    static let _guitarControllerModeConfig = Setting<Bool>(
+        section: "ARMSX2iOS/Gamepad", key: "GuitarMode", default: false,
+        suppressible: false,
+        codec: .bool)
     static let _controllerMacroQuickMenuConfig = Setting<ControllerMacroBinding>(
         section: "ARMSX2iOS/Gamepad", key: "MacroQuickMenu",
         default: ControllerMacroAction.quickMenu.defaultBinding,
