@@ -1,7 +1,7 @@
 # ARMSX2 — Native ARM64 JIT Fork of PCSX2
 
-> **Unofficial fork by DuoModder: Guitar Hero guitar support for iOS (branch `guitar-support`).**
-> All credit for ARMSX2 goes to the **[ARMSX2 team](https://github.com/ARMSX2/ARMSX2)**, and for the core to the **[PCSX2 Dev Team](https://pcsx2.net)**. This fork only adds guitar input to the iOS app; see [GUITAR.md](GUITAR.md). Please report fork-specific problems here, not to the ARMSX2 team.
+> **Unofficial fork by DuoModder.** Guitar Hero guitar support stays, and this branch adds the 2026 Steam Controller on iPhone.
+> All credit for ARMSX2 goes to the **[ARMSX2 team](https://github.com/ARMSX2/ARMSX2)**, the original creators of this emulator. All credit for the PlayStation 2 core goes to the **[PCSX2 Dev Team](https://pcsx2.net)**. This fork does not replace their work. See [Steam Controller on iPhone](#steam-controller-on-iphone) and [GUITAR.md](GUITAR.md). Please report fork-specific problems here, not to the ARMSX2 or PCSX2 teams.
 
 [![All Platforms](https://img.shields.io/github/actions/workflow/status/ARMSX2/ARMSX2/build-all.yml?branch=master&label=All%20Platforms)](https://github.com/ARMSX2/ARMSX2/actions/workflows/build-all.yml)
 
@@ -10,6 +10,31 @@ ARMSX2 is a free and open-source PlayStation 2 (PS2) emulator based on PCSX2. It
 ## Thank You
 
 The ARMSX2 team is eternally indebted to the [PCSX2 project](https://pcsx2.net) it is based on. We are so fortunate to build on their 20 years of hardcore development.
+
+## Steam Controller on iPhone
+
+The **ARMSX2 team** created this emulator and its iOS app. The **PCSX2 Dev Team** created the PlayStation 2 core it runs, including DualShock 2 input. This fork only adds a controller driver on top of their work.
+
+Bluetooth for the 2026 Valve Steam Controller (Triton, PID `0x1303`) is [SteamControllerKit](platforms/ios/SteamControllerKit), the MIT-licensed package from [DuoModder/NX2Apple](https://github.com/DuoModder/NX2Apple) (`steam-controller`). The same shape of session is used by [DuoModder/iCube](https://github.com/DuoModder/iCube/pull/1): `SteamControllerCenter`, `SteamControllerSession`, and `SteamPadMapping`. It is not a copy of EmuPC. EmuPC is GPL-3.0, and none of its source is included. See `platforms/ios/SteamControllerKit/CREDITS.md`.
+
+Player 1 is a DualShock 2:
+
+| Steam Controller | PlayStation 2 |
+| --- | --- |
+| A (bottom) | Cross |
+| B (right) | Circle |
+| X (left) | Square |
+| Y (top) | Triangle |
+| Left bumper / right bumper | L1 / R1 |
+| Left trigger / right trigger | L2 / R2, analog |
+| Stick clicks | L3 / R3 |
+| D-pad | D-pad |
+| Left stick / right stick | Left stick / right stick |
+| Menu | Start |
+| View | Select |
+| Steam button | Pause menu |
+
+Rear grips, the quick-access button, and the trackpads are not mapped. Guitar Hero mode still uses a guitar on port 1; turn that switch off to play with the Steam Controller. Pairing and the SideStore install are in [STEAM.md](STEAM.md).
 
 ## About This Fork
 

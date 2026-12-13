@@ -347,6 +347,8 @@
     <string>ARMSX2 uses local network access for PS2 online play through DEV9 sockets.</string>
     <key>NSMotionUsageDescription</key>
     <string>ARMSX2 uses device motion to control the emulated right analog stick when Gyroscope Camera is enabled.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>ARMSX2 uses Bluetooth to play a Steam Controller as a gamepad.</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UIUserInterfaceStyle</key>

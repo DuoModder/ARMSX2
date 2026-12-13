@@ -17,6 +17,36 @@
 
 #include "IOSRuntime.h"
 
+// Steam Controller writes land here instead of setPadButton:, which remaps a Guitar pad.
+// Port 1 has to be a DualShock 2. A Guitar Hero guitar keeps the SDL guitar path.
+static PadBase* ARMSX2SteamDualShockPad()
+{
+    PadBase* pad = Pad::GetPad(0, 0);
+    if (!pad || pad->GetType() != Pad::ControllerType::DualShock2)
+        return nullptr;
+    return pad;
+}
+
+static void ARMSX2ApplySteamStick(PadBase* pad, float x, float y, bool left)
+{
+    const float right = x > 0 ? x : 0.0f;
+    const float left_axis = x < 0 ? -x : 0.0f;
+    const float down = y > 0 ? y : 0.0f;
+    const float up = y < 0 ? -y : 0.0f;
+    const u32 right_idx = left ? PadDualshock2::Inputs::PAD_L_RIGHT : PadDualshock2::Inputs::PAD_R_RIGHT;
+    const u32 left_idx = left ? PadDualshock2::Inputs::PAD_L_LEFT : PadDualshock2::Inputs::PAD_R_LEFT;
+    const u32 down_idx = left ? PadDualshock2::Inputs::PAD_L_DOWN : PadDualshock2::Inputs::PAD_R_DOWN;
+    const u32 up_idx = left ? PadDualshock2::Inputs::PAD_L_UP : PadDualshock2::Inputs::PAD_R_UP;
+    pad->Set(right_idx, right);
+    pad->Set(left_idx, left_axis);
+    pad->Set(down_idx, down);
+    pad->Set(up_idx, up);
+    g_touchPadState[right_idx] = right > 0.01f;
+    g_touchPadState[left_idx] = left_axis > 0.01f;
+    g_touchPadState[down_idx] = down > 0.01f;
+    g_touchPadState[up_idx] = up > 0.01f;
+}
+
 @implementation ARMSX2Bridge (Input)
 
 + (void)setPadButton:(ARMSX2PadButton)button pressed:(BOOL)pressed {
@@ -101,6 +131,62 @@
     g_touchPadState[PadDualshock2::Inputs::PAD_R_LEFT] = left > 0.01f;
     g_touchPadState[PadDualshock2::Inputs::PAD_R_DOWN] = down > 0.01f;
     g_touchPadState[PadDualshock2::Inputs::PAD_R_UP] = up > 0.01f;
+}
+
++ (void)applySteamControllerButton:(ARMSX2PadButton)button pressed:(BOOL)pressed {
+    PadBase* pad = ARMSX2SteamDualShockPad();
+    if (!pad)
+        return;
+
+    static const u32 buttonMap[] = {
+        PadDualshock2::Inputs::PAD_UP,
+        PadDualshock2::Inputs::PAD_DOWN,
+        PadDualshock2::Inputs::PAD_LEFT,
+        PadDualshock2::Inputs::PAD_RIGHT,
+        PadDualshock2::Inputs::PAD_CROSS,
+        PadDualshock2::Inputs::PAD_CIRCLE,
+        PadDualshock2::Inputs::PAD_SQUARE,
+        PadDualshock2::Inputs::PAD_TRIANGLE,
+        PadDualshock2::Inputs::PAD_L1,
+        PadDualshock2::Inputs::PAD_R1,
+        PadDualshock2::Inputs::PAD_L2,
+        PadDualshock2::Inputs::PAD_R2,
+        PadDualshock2::Inputs::PAD_START,
+        PadDualshock2::Inputs::PAD_SELECT,
+        PadDualshock2::Inputs::PAD_L3,
+        PadDualshock2::Inputs::PAD_R3,
+        PadDualshock2::Inputs::PAD_PRESSURE,
+    };
+
+    if ((int)button < 0 || (int)button >= (int)(sizeof(buttonMap) / sizeof(buttonMap[0])))
+        return;
+    const u32 idx = buttonMap[(int)button];
+    if (idx != PadDualshock2::Inputs::PAD_PRESSURE || (pad->GetRawInput(idx) != 0) != pressed)
+        pad->Set(idx, pressed ? 1.0f : 0.0f);
+    if (idx < 64)
+        g_touchPadState[idx] = pressed;
+}
+
++ (void)applySteamControllerLeftStickX:(float)x Y:(float)y {
+    if (PadBase* pad = ARMSX2SteamDualShockPad())
+        ARMSX2ApplySteamStick(pad, x, y, true);
+}
+
++ (void)applySteamControllerRightStickX:(float)x Y:(float)y {
+    if (PadBase* pad = ARMSX2SteamDualShockPad())
+        ARMSX2ApplySteamStick(pad, x, y, false);
+}
+
++ (void)applySteamControllerLeftTrigger:(float)left rightTrigger:(float)right {
+    PadBase* pad = ARMSX2SteamDualShockPad();
+    if (!pad)
+        return;
+    const float l2 = left > 0.0f ? left : 0.0f;
+    const float r2 = right > 0.0f ? right : 0.0f;
+    pad->Set(PadDualshock2::Inputs::PAD_L2, l2);
+    pad->Set(PadDualshock2::Inputs::PAD_R2, r2);
+    g_touchPadState[PadDualshock2::Inputs::PAD_L2] = l2 > 0.01f;
+    g_touchPadState[PadDualshock2::Inputs::PAD_R2] = r2 > 0.01f;
 }
 
 + (void)configureControllerMacroInputMask:(uint32_t)inputMask

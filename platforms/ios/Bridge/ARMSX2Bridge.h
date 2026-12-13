@@ -89,6 +89,15 @@ typedef void (^ARMSX2RetroAchievementsCompletion)(BOOL success, NSString * _Nonn
 + (void)setPadButton:(ARMSX2PadButton)button pressed:(BOOL)pressed;
 + (void)setLeftStickX:(float)x Y:(float)y;
 + (void)setRightStickX:(float)x Y:(float)y;
+
+// 2026 Steam Controller, player 1. Writes the DualShock 2 pad directly.
+// No-ops unless port 1 is a DualShock 2, so Guitar Hero mode is left alone.
+// Stick axes are -1..1 with positive Y down, matching setLeftStickX:Y:.
+// Triggers are 0..1.
++ (void)applySteamControllerButton:(ARMSX2PadButton)button pressed:(BOOL)pressed;
++ (void)applySteamControllerLeftStickX:(float)x Y:(float)y;
++ (void)applySteamControllerRightStickX:(float)x Y:(float)y;
++ (void)applySteamControllerLeftTrigger:(float)left rightTrigger:(float)right;
 + (void)configureControllerMacroInputMask:(uint32_t)inputMask
                              modifierMask:(uint32_t)modifierMask
     NS_SWIFT_NAME(configureControllerMacroInput(mask:modifierMask:));
