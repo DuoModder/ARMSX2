@@ -332,8 +332,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 		"-framework CoreBluetooth"
 		"-framework GameController")
 	set_target_properties(SteamControllerKit PROPERTIES
-		Swift_LANGUAGE_VERSION 5
+		# SWIFT_VERSION alone. Also setting Swift_LANGUAGE_VERSION makes CMake
+		# pass -swift-version again, and Xcode warns that extra flags overrode
+		# the language mode. OTHER_SWIFT_FLAGS stays empty so directory C flags
+		# are not forwarded if the generator still copies them.
 		XCODE_ATTRIBUTE_SWIFT_VERSION "5.0"
+		XCODE_ATTRIBUTE_OTHER_SWIFT_FLAGS ""
 		XCODE_ATTRIBUTE_DEFINES_MODULE "YES"
 		XCODE_ATTRIBUTE_PRODUCT_MODULE_NAME "SteamControllerKit"
 		XCODE_ATTRIBUTE_CLANG_ENABLE_MODULES "YES"
