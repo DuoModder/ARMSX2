@@ -1,4 +1,4 @@
-# Fork-only helper (DuoModder/ARMSX2).
+# Fork-only helper (DuoModder/ARMSX2). CPU flags stay off Swift.
 # Builds the unsigned iOS .ipa the same way the guitar-support workflow does,
 # then attaches it to the steam-latest pre-release. Guitar support stays in
 # this tree. Nothing here runs on the upstream ARMSX2 repository.
