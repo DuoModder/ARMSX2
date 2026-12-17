@@ -52,7 +52,8 @@ public final class SteamControllerSession: NSObject, SteamGamepadBridge {
         shared.refreshVirtual()
     }
 
-    private static let shared = SteamControllerSession()
+    // The driver lives for the process and is touched from the main queue.
+    private nonisolated(unsafe) static let shared = SteamControllerSession()
 
     private let center = SteamControllerCenter()
     private let pad = SteamVirtualPad()
@@ -166,7 +167,7 @@ public final class SteamControllerSession: NSObject, SteamGamepadBridge {
         }
     }
 
-    private func onMain<T>(_ body: @MainActor () -> T) -> T {
+    private func onMain<T: Sendable>(_ body: @MainActor () -> T) -> T {
         if Thread.isMainThread {
             return MainActor.assumeIsolated(body)
         }
@@ -212,7 +213,7 @@ private final class SteamVirtualPad {
     func shutdown() {
         let created = virtual
         if let controller {
-            SteamControllerNaming.releaseController(controller)
+            SteamControllerNaming.release(controller)
         }
         pending = .idle
         showingMenu = false
@@ -236,13 +237,13 @@ private final class SteamVirtualPad {
             let finish = {
                 let named = created.controller
                 if let named {
-                    SteamControllerNaming.claimController(named)
+                    SteamControllerNaming.claim(named)
                 } else {
                     SteamControllerNaming.endClaim()
                 }
                 guard let self, self.virtual === created else {
                     if let named {
-                        SteamControllerNaming.releaseController(named)
+                        SteamControllerNaming.release(named)
                     }
                     created.disconnect()
                     return
@@ -253,7 +254,7 @@ private final class SteamVirtualPad {
                     self.virtual = nil
                     self.controller = nil
                     if let named {
-                        SteamControllerNaming.releaseController(named)
+                        SteamControllerNaming.release(named)
                     }
                     created.disconnect()
                     return

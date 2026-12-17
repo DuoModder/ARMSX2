@@ -29,10 +29,10 @@ enum SteamPadMapping {
         case .east: .circle
         case .west: .square
         case .north: .triangle
-        case .leftBumper: .l1
-        case .rightBumper: .r1
-        case .leftStick: .l3
-        case .rightStick: .r3
+        case .leftBumper: .L1
+        case .rightBumper: .R1
+        case .leftStick: .L3
+        case .rightStick: .R3
         case .menu: .start
         case .view: .select
         case .dpadUp: .up
