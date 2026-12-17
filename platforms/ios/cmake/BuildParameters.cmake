@@ -134,7 +134,8 @@ elseif("${_PCSX2_TARGET_PROCESSOR}" STREQUAL "arm64" OR "${_PCSX2_TARGET_PROCESS
 		# target is an A10 iPad (6th and 7th generation), not an A12 phone. An A12
 		# baseline uses ARMv8.3 ldapr for every static guard, so an A10 SIGILLs
 		# before main. -mcpu implies its own architecture, so no -march disagrees.
-		add_compile_options("-mcpu=apple-a10")
+		# Swift's driver rejects -mcpu, so it stays on C and Objective-C only.
+		add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-mcpu=apple-a10>")
 	elseif(APPLE)
 		message(STATUS "Building for Apple Silicon (ARM64).")
 		# Min spec is an M1.
@@ -188,7 +189,12 @@ if(MSVC)
 	# Disable Exceptions
 	string(REPLACE "/EHsc" "" CMAKE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
 else()
-	add_compile_options(-pipe -fvisibility=hidden -pthread)
+	# Same language gate as -mcpu: these are C driver flags, not Swift ones.
+	add_compile_options(
+		"$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-pipe>"
+		"$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-fvisibility=hidden>"
+		"$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-pthread>"
+	)
 	add_compile_options(
 		"$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>"
 	)

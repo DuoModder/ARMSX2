@@ -105,6 +105,7 @@ struct GamepadSettingsView: View {
     private let presentsLinkedPanesModally: Bool
 
     @State private var settings = SettingsStore.shared
+    @State private var steamController = SteamControllerStatus.shared
     @State private var capturingIndex: Int? = nil
     @State private var mappingVersion = 0
     @State private var pollTimer: Timer? = nil
@@ -130,6 +131,17 @@ struct GamepadSettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                LabeledContent(
+                    "Steam Controller",
+                    value: steamController.isConnected
+                        ? settings.localized("Connected")
+                        : settings.localized("Not connected")
+                )
+            } footer: {
+                Text(settings.localized("A paired 2026 Steam Controller plays as a DualShock 2 on port 1. A is Cross, B is Circle, X is Square, Y is Triangle, Menu is Start, View is Select, and the Steam button opens the pause menu. Turn Guitar Hero mode off to use it."))
+            }
+
             Section {
                 linkedPaneRow(
                     .controllerMacros,

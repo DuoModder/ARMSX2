@@ -147,6 +147,9 @@ static void SetupIOSDirectories(const std::string& dataRoot)
         access(legacyCache.c_str(), F_OK) == 0 ? "present" : "absent",
         access(intendedCache.c_str(), F_OK) == 0 ? "present" : "absent");
 
+    // Process lifetime. The pad turns keyboard-and-mouse mode back on if this stops.
+    [SteamControllerSession start];
+
     return YES;
 }
 

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 #include <SDL3/SDL.h>
 
@@ -18,6 +19,13 @@
 
 static std::atomic<u32> s_loggedNativeGamepadDpadApplyEvents{0};
 
+// The Steam virtual pad is named exactly this so controller lists show it.
+// Gameplay input is written on the DualShock 2 pad, not through this SDL device.
+static bool ARMSX2NameIsSteamController(const char* name)
+{
+    return name && std::strcmp(name, "Steam Controller") == 0;
+}
+
 #pragma mark - SDL gamepad refresh
 void ARMSX2RefreshIOSGamepads()
 {
@@ -32,6 +40,16 @@ void ARMSX2RefreshIOSGamepads()
         SDL_Gamepad* gamepad = s_gamepads[slot];
         if (!gamepad)
             continue;
+
+        if (ARMSX2NameIsSteamController(SDL_GetGamepadName(gamepad))) {
+            SDL_CloseGamepad(gamepad);
+            s_gamepads[slot] = nullptr;
+            s_nativeGamepadDpadMask[slot].store(0, std::memory_order_relaxed);
+            s_nativeGamepadDpadLatchedMask[slot].store(0, std::memory_order_relaxed);
+            ARMSX2RecomputeNativeGamepadAnyDpadMask();
+            ARMSX2RecomputeNativeGamepadAnyDpadLatchedMask();
+            continue;
+        }
 
         if (!SDL_GamepadConnected(gamepad)) {
             Console.WriteLn("[Files] MFi gamepad %u disconnected", slot + 1);
@@ -72,6 +90,9 @@ void ARMSX2RefreshIOSGamepads()
         return;
 
     for (int id_index = 0; id_index < count; id_index++) {
+        if (ARMSX2NameIsSteamController(SDL_GetGamepadNameForID(ids[id_index])))
+            continue;
+
         bool already_open = false;
         for (SDL_Gamepad* gamepad : s_gamepads) {
             if (gamepad && SDL_GetGamepadID(gamepad) == ids[id_index]) {

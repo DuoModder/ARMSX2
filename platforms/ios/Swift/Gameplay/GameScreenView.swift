@@ -35,6 +35,7 @@ struct GameScreenView: View {
     @State private var touchActionSession = VirtualPadTouchActionSession()
     @Environment(\.menuControllerInputRouter) private var controllerInput
     @State private var externalControllerConnected = false
+    @State private var steamController = SteamControllerStatus.shared
     @State private var fullScreen = false
     @State private var menuButtonHidden = false
     @State private var vmMenuAvailable = false
@@ -235,6 +236,7 @@ struct GameScreenView: View {
             applyInitialFullscreenPreference()
             refreshExternalControllerConnectionState()
             refreshRuntimeMenuState()
+            updateRuntimeControllerMenuOwnership()
             feedback.consumePendingRetroAchievementsToast()
             enterEmulationOnlyModeIfReady()
         }
@@ -247,6 +249,8 @@ struct GameScreenView: View {
             feedback.achievementsBanner.cancelDismiss()
             cancelMenuButtonReveal()
             leaveGameplaySystemChromeMode()
+            steamController.menuOwnsInput = false
+            SteamControllerSession.reapply()
         }
         // VM pause follows `overlayRoute` alone: any route but `.hidden` keeps it paused.
         .onChange(of: overlay.overlayRoute) { _, route in
@@ -266,6 +270,15 @@ struct GameScreenView: View {
         .onChange(of: controllerInput?.latestQuickPauseRequest) { _, request in
             guard request != nil,
                   overlay.overlayRoute == .hidden,
+                  !shortcuts.operationActive else { return }
+            if settings.controller.hapticFeedback { GameEventHaptics.shared.medium.impactOccurred() }
+            controllerInput?.setMenuActive(true)
+            controllerInput?.playFeedback(.tabTransition)
+            refreshRuntimeMenuState()
+            overlay.overlayRoute = .paused
+        }
+        .onChange(of: steamController.pauseRequest) { _, _ in
+            guard overlay.overlayRoute == .hidden,
                   !shortcuts.operationActive else { return }
             if settings.controller.hapticFeedback { GameEventHaptics.shared.medium.impactOccurred() }
             controllerInput?.setMenuActive(true)
@@ -335,6 +348,10 @@ struct GameScreenView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in
             refreshExternalControllerConnectionState()
+        }
+        .onChange(of: steamController.isConnected) { _, _ in
+            refreshExternalControllerConnectionState()
+            enterEmulationOnlyModeIfReady()
         }
         .onReceive(NotificationCenter.default.publisher(for: gameplaySurfaceTapNotification)) { _ in
             revealMenuButtonBriefly()
@@ -565,7 +582,10 @@ struct GameScreenView: View {
     }
 
     private func updateRuntimeControllerMenuOwnership() {
-        controllerInput?.setMenuActive(overlay.overlayRoute != .hidden)
+        let menuOpen = overlay.overlayRoute != .hidden
+        controllerInput?.setMenuActive(menuOpen)
+        steamController.menuOwnsInput = menuOpen
+        SteamControllerSession.reapply()
     }
 
     private func refreshRuntimeMenuState() {
@@ -597,7 +617,7 @@ struct GameScreenView: View {
     }
 
     private func refreshExternalControllerConnectionState() {
-        let connected = !GCController.controllers().isEmpty
+        let connected = !GCController.controllers().isEmpty || steamController.isConnected
         if externalControllerConnected != connected {
             externalControllerConnected = connected
         }
